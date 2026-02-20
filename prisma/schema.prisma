@@ -1,0 +1,62 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  password     String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  arenas       Arena[]            @relation("ArenaCreator")
+  participations ArenaParticipant[]
+
+  @@map("users")
+}
+
+model Arena {
+  id           String        @id @default(uuid())
+  title        String
+  description  String
+  maxPlayers   Int
+  status       ArenaStatus   @default(OPEN)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  creatorId    String
+  creator      User          @relation("ArenaCreator", fields: [creatorId], references: [id], onDelete: Cascade)
+
+  participants ArenaParticipant[]
+
+  @@map("arenas")
+}
+
+model ArenaParticipant {
+  id        String   @id @default(uuid())
+  joinedAt  DateTime @default(now())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  arenaId   String
+  arena     Arena    @relation(fields: [arenaId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, arenaId])
+  @@map("arena_participants")
+}
+
+enum ArenaStatus {
+  OPEN
+  FULL
+  CLOSED
+}
